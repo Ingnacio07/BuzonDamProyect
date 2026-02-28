@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buzón de Nubes ☁️</title>
+
+<style>
+:root {
+    --pink-soft: #ffdde1;
+    --blue-sky: #a1c4fd;
+    --accent: #ff9a9e;
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(to bottom, #a1c4fd 0%, #c2e9fb 100%);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+.cloud {
+    position: absolute;
+    background: white;
+    border-radius: 50px;
+    opacity: 0.6;
+    z-index: 0;
+    animation: float 25s linear infinite;
+}
+
+@keyframes float {
+    from { transform: translateX(-150px); }
+    to { transform: translateX(110vw); }
+}
+
+.glass-card {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(15px);
+    padding: 2.5rem;
+    border-radius: 30px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+    width: 90%;
+    max-width: 450px;
+    text-align: center;
+    border: 2px solid white;
+    z-index: 10;
+    position: relative;
+}
+
+h1 { color: #5a8dee; font-size: 1.5rem; margin-bottom: 20px; }
+
+.mode-selector { display: flex; flex-direction: column; gap: 15px; }
+
+.btn {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 25px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1rem;
+    transition: 0.3s;
+}
+
+.btn-blue { background: #5a8dee; }
+
+.btn:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+
+.hidden { display: none !important; }
+
+textarea {
+    width: 100%;
+    height: 120px;
+    border: none;
+    border-radius: 15px;
+    padding: 15px;
+    margin: 15px 0;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.letter-list {
+    max-height: 300px;
+    overflow-y: auto;
+    margin-top: 15px;
+}
+
+.letter {
+    background: white;
+    padding: 15px;
+    margin-bottom: 12px;
+    border-radius: 15px;
+    text-align: left;
+    border-left: 5px solid var(--pink-soft);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+
+.date { font-size: 0.7rem; color: #999; }
+</style>
+</head>
+
+<body>
+
+<div class="cloud" style="width: 120px; height: 45px; top: 15%; animation-duration: 30s;"></div>
+<div class="cloud" style="width: 180px; height: 70px; top: 50%; animation-duration: 40s;"></div>
+
+<div class="glass-card">
+
+<div id="startScreen">
+    <h1>☁️ Bienvenido al Buzón</h1>
+    <p>¿Qué deseas hacer hoy?</p>
+    <div class="mode-selector">
+        <button class="btn" onclick="showSection('writer')">Escribir una carta ✍️</button>
+        <button class="btn btn-blue" onclick="showSection('reader')">Leer mis cartas 💌</button>
+    </div>
+</div>
+
+<div id="writerSection" class="hidden">
+    <h1>✍️ Escribe tu mensaje</h1>
+    <textarea id="msgInput" placeholder="Escribe aquí desde el corazón..."></textarea>
+    <button class="btn" onclick="saveLetter()">Enviar a las nubes ✨</button>
+    <p><a href="#" onclick="location.reload()" style="color:#888;font-size:0.8rem;">Volver</a></p>
+</div>
+
+<div id="readerSection" class="hidden">
+    <h1>💌 Tus Cartas Recibidas</h1>
+    <div id="letterList" class="letter-list"></div>
+    <p><a href="#" onclick="location.reload()" style="color:#888;font-size:0.8rem;">Volver</a></p>
+</div>
+
+</div>
+
+<!-- 🔥 FIREBASE SCRIPT -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, query, orderBy } 
+from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDt-B3R6smRwtgkILuFErsIhEHwa20-aLQ",
+  authDomain: "damproyect-69f13.firebaseapp.com",
+  projectId: "damproyect-69f13",
+  storageBucket: "damproyect-69f13.firebasestorage.app",
+  messagingSenderId: "15449074951",
+  appId: "1:15449074951:web:15d246081e72fae09da9a2",
+  measurementId: "G-2R8ZM5R1W6"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.showSection = function(section) {
+    document.getElementById('startScreen').classList.add('hidden');
+    if(section === 'writer') {
+        document.getElementById('writerSection').classList.remove('hidden');
+    } else {
+        document.getElementById('readerSection').classList.remove('hidden');
+        loadLetters();
+    }
+}
+
+window.saveLetter = async function() {
+    const text = document.getElementById('msgInput').value;
+    if(!text.trim()) return alert("¡Escribe algo primero!");
+
+    await addDoc(collection(db, "letters"), {
+        body: text,
+        time: new Date()
+    });
+
+    alert("¡Tu carta fue enviada a las nubes ☁️");
+    location.reload();
+}
+
+async function loadLetters() {
+    const list = document.getElementById('letterList');
+    const q = query(collection(db, "letters"), orderBy("time", "desc"));
+    const querySnapshot = await getDocs(q);
+
+    if(querySnapshot.empty) {
+        list.innerHTML = "<p>Aún no hay cartas... 💨</p>";
+        return;
+    }
+
+    list.innerHTML = "";
+    querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        list.innerHTML += `
+            <div class="letter">
+                <div class="date">${new Date(data.time.seconds * 1000).toLocaleString()}</div>
+                <div>${data.body}</div>
+            </div>
+        `;
+    });
+}
+</script>
+
+</body>
+</html>
